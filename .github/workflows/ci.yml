@@ -8,12 +8,14 @@ on:
     paths-ignore:
       - "**.md"
       - "backend/docs/**"
+      - "backend/infra/**"
       - "frontend/**"
       - LICENSE
   pull_request:
     paths-ignore:
       - "**.md"
       - "backend/docs/**"
+      - "backend/infra/**"
       - "frontend/**"
       - LICENSE
 

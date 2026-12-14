@@ -15,6 +15,7 @@ The application is treated as a stable training target. Local infra follows
 | Inference Dockerfile | Done — `backend/services/inference/Dockerfile` |
 | Kubernetes | Done — inference manifests + `backend/scripts/k8s.ps1` |
 | Terraform | Done for local/dev — preferred owner of the K8s inference workload |
+| Terraform (AWS) | Written and plan-tested offline, not applied — [	erraform/environments/aws/](terraform/environments/aws/README.md) |
 
 **Ownership:** use **Terraform** (`backend/scripts/terraform.ps1`) to create/update the
 Kubernetes inference deployment. Keep `backend/scripts/k8s.ps1` / `backend/infra/k8s` as a manual
@@ -115,7 +116,7 @@ Details:
 
 1. **Docker** — Compose + image + CI (**done**)
 2. **Kubernetes** — Local inference Deployment (**done**)
-3. **Terraform** — Local/dev Kubernetes IaC (**done**)
+3. **Terraform** — Local/dev Kubernetes IaC (**done**); AWS environment root (**written, not applied**)
 
 ## Folders
 

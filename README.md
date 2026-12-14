@@ -42,6 +42,7 @@ Lumina Rec currently supports:
 - Docker Compose local orchestration
 - Local Kubernetes inference (Docker Desktop)
 - Local Terraform (Kubernetes provider) for inference IaC
+- AWS Terraform reference implementation (validated, not applied)
 
 ## Current Approved Model
 
@@ -62,8 +63,10 @@ Target production deployment of Lumina Rec on AWS. Every component maps 1:1 to s
 that runs locally today (see the mapping table below), so the same container image and
 `/ready` + `/health` contract move to AWS unchanged.
 
-> **Status:** reference architecture. The Terraform in `backend/infra/terraform/` currently
-> targets local Kubernetes (Docker Desktop); an AWS environment root is the next step.
+> **Status:** Terraform for this architecture is in
+> [`backend/infra/terraform/environments/aws/`](backend/infra/terraform/environments/aws/README.md)
+> (validated and plan-tested offline, **never applied**; includes a rough cost estimate).
+> The local `environments/dev` root still targets Kubernetes on Docker Desktop.
 
 ```mermaid
 flowchart LR
@@ -186,7 +189,7 @@ flowchart LR
 | `minio` (+ `minio-init` bucket) | **Amazon S3** (`mlflow-artifacts`) | Native S3 API, so `MLFLOW_S3_ENDPOINT_URL` is simply dropped |
 | `postgres` container | **RDS for PostgreSQL** (Multi-AZ) | Managed backups and failover for MLflow metadata |
 | `.env` (`API_KEY`, DB creds) | **Secrets Manager** | No secrets in images, repos, or task definitions |
-| `lumina.ps1` / Terraform local module | **Terraform** AWS environment root | Same `inference_service` and `model_registry` module split |
+| `lumina.ps1` / Terraform local module | **Terraform** AWS environment root | Separate `environments/aws` root (flat, not the local Kubernetes modules); same inputs: image, model pin, API key |
 | Prometheus `/metrics`, JSON logs | **Managed Prometheus + Grafana**, **CloudWatch Logs** | Existing telemetry works unchanged |
 | GitHub Actions `ci.yml` | GitHub Actions + **OIDC** to **ECR** | No long-lived AWS keys in CI |
 
