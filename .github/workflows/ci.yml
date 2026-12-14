@@ -59,7 +59,12 @@ jobs:
           pytest app/tests/unit -q
 
       - name: Run inference API tests
-        # pythonpath (app/src, backend) is configured in pyproject.toml
+        # pythonpath (app/src, backend) is configured in pyproject.toml.
+        # Hermetic mode builds a small model artifact set locally instead of
+        # downloading from MLflow/MinIO, which CI does not run
+        # (see backend/tests/inference/conftest.py).
+        env:
+          LUMINA_HERMETIC_TESTS: "true"
         run: |
           pytest backend/tests/inference/test_api.py
 

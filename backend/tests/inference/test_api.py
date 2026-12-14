@@ -1,4 +1,5 @@
 import json
+import os
 from pathlib import Path
 
 from fastapi.testclient import TestClient
@@ -9,8 +10,12 @@ client = TestClient(app)
 
 API_HEADERS = {"x-api-key": "local-dev-api-key"}
 
+# Hermetic runs (CI) point this at the config for the synthetic model built in conftest.py;
+# otherwise the real approved model config is used.
 APPROVED_MODEL_CONFIG = json.loads(
-    Path("backend/configs/approved_model.json").read_text(encoding="utf-8")
+    Path(
+        os.getenv("LUMINA_EXPECTED_MODEL_CONFIG", "backend/configs/approved_model.json")
+    ).read_text(encoding="utf-8")
 )
 
 APPROVED_MODEL_NAME = APPROVED_MODEL_CONFIG["model_name"]
