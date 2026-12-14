@@ -11,16 +11,36 @@ dependencies = [
     "pydantic",
     "mlflow",
     "boto3",
-    "pytest",
-    "httpx",
     "python-dotenv",
     "prometheus-client",
     "slowapi",
-    "locust",
     "pandas",
     "scikit-learn"
 ]
 
+[project.optional-dependencies]
+dev = [
+    "pytest",
+    "httpx",
+    "locust",
+    "ruff"
+]
+
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+where = ["app/src"]
+
 [tool.pytest.ini_options]
-testpaths = ["tests"]
-pythonpath = ["."]
+testpaths = ["app/tests", "backend/tests"]
+pythonpath = ["app/src", "backend"]
+
+[tool.ruff]
+line-length = 120
+extend-exclude = ["app/notebooks"]
+src = ["app/src", "backend"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I"]

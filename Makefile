@@ -1,4 +1,4 @@
-.PHONY: up down ps logs train test build-inference health ready metrics predict
+.PHONY: up down ps logs train test lint build-inference health ready metrics predict
 
 up:
 	docker compose up -d --build
@@ -13,10 +13,13 @@ logs:
 	docker compose logs --tail=100
 
 train:
-	python ./ml/training/train.py
+	python ./app/scripts/train.py
 
 test:
-	pytest ./tests/inference/test_api.py
+	pytest app/tests backend/tests/inference
+
+lint:
+	ruff check app backend
 
 build-inference:
 	docker compose build inference

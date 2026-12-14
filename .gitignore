@@ -12,23 +12,30 @@ __pycache__/
 .pytest_cache/
 .mypy_cache/
 .ruff_cache/
+*.egg-info/
+dist/
+build/
 
-# Model artifacts
-ml/models/approved/
-ml/models/*.pt
-ml/models/*.pth
-ml/models/*.pkl
-ml/models/*.joblib
+# Model artifacts (generated locally; MLflow is source of truth)
+app/models/approved/
+app/models/*.pt
+app/models/*.pth
+app/models/*.pkl
+app/models/*.joblib
+app/models/*.json
+app/models/*.csv
+!app/models/README.md
 
 # Data
-data/raw/*
-data/processed/*
-!data/raw/README.md
-!data/processed/README.md
+app/data/raw/*
+app/data/processed/*
+!app/data/raw/README.md
+!app/data/processed/README.md
 
 # Reports and generated outputs
-tests/load/load_test_report.html
-reports/generated/
+backend/tests/load/load_test_report.html
+app/reports/generated/
+app/reports/latest_training_run.json
 *.log
 
 # OS and editor
@@ -41,4 +48,5 @@ Thumbs.db
 *.tfstate
 *.tfstate.*
 .terraform/
-.terraform.lock.hcl
+*.tfvars
+!*.tfvars.example
