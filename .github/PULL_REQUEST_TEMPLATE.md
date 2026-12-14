@@ -15,11 +15,11 @@ Describe what changed.
 
 ## Validation Performed
 
-- [ ] `.\scripts\lumina.ps1 ready`
-- [ ] `.\scripts\lumina.ps1 predict`
-- [ ] `.\scripts\lumina.ps1 recommend`
-- [ ] `.\scripts\lumina.ps1 movie`
-- [ ] `.\scripts\lumina.ps1 test`
+- [ ] `.\backend\scripts\lumina.ps1 ready`
+- [ ] `.\backend\scripts\lumina.ps1 predict`
+- [ ] `.\backend\scripts\lumina.ps1 recommend`
+- [ ] `.\backend\scripts\lumina.ps1 movie`
+- [ ] `.\backend\scripts\lumina.ps1 test`
 
 ## Files Checked
 

@@ -1,0 +1,13 @@
+---
+description: Repository layout (frontend / backend / app golden path)
+alwaysApply: true
+---
+
+# Repository layout
+
+- `app/`: ML code (`src/lumina_rec`), training (`scripts/train.py`), data, feature-store, notebooks, reports, models, unit tests (`tests/unit`).
+- `backend/`: inference service (`services/inference`), `configs`, `infra`, `scripts`, `docs`, and API/load tests (`tests/`).
+- `frontend/`: UI client (placeholder).
+- Root keeps only tool-required files: `.github`, `docker-compose.yml`, `Makefile`, `pyproject.toml`, `uv.lock`, `README.md`, `LICENSE`, dotfiles.
+- Do not add new top-level folders; put new code under `app/`, `backend/`, or `frontend/`.
+- Run commands from the repo root. pytest `pythonpath` is `app/src` and `backend`.

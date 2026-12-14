@@ -16,22 +16,28 @@ build
 .env.*
 !.env.example
 
-data/raw/**
-data/processed/**
-!data/raw/README.md
-!data/processed/README.md
+app/data/raw/**
+app/data/processed/**
+!app/data/raw/README.md
+!app/data/processed/README.md
 
-ml/models/approved/
-notebooks/
-reports/generated/
-reports/latest_training_run.json
-tests/load/load_test_report.html
+app/models/approved/
+app/notebooks/
+app/reports/generated/
+app/reports/latest_training_run.json
+backend/tests/load/load_test_report.html
 
-docs/
-infra/
-feature-store/
+backend/docs/
+backend/infra/
+backend/scripts/
+backend/tests/
+backend/configs/
+app/feature-store/
+app/tests/
+app/scripts/
+frontend/
 *.md
-!services/**/README.md
+!backend/services/**/README.md
 
 .terraform/
 *.tfstate

@@ -4,7 +4,16 @@ on:
   push:
     branches:
       - main
+      - dev
   pull_request:
+
+permissions:
+  contents: read
+  pull-requests: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   secret-scan:
@@ -39,17 +48,20 @@ jobs:
       - name: Install Python dependencies
         run: |
           python -m pip install --upgrade pip
-          pip install fastapi uvicorn torch pydantic pytest httpx prometheus-client python-dotenv locust slowapi mlflow boto3 pandas
+          pip install fastapi uvicorn torch pydantic pytest httpx prometheus-client python-dotenv locust slowapi mlflow boto3 pandas ruff
+
+      - name: Lint (ruff)
+        run: |
+          ruff check app backend
 
       - name: Run unit tests
         run: |
-          pytest tests/unit -q
+          pytest app/tests/unit -q
 
       - name: Run inference API tests
+        # pythonpath (app/src, backend) is configured in pyproject.toml
         run: |
-          pytest tests/inference/test_api.py
-        env:
-          PYTHONPATH: src:.
+          pytest backend/tests/inference/test_api.py
 
   docker-build:
     name: Build inference Docker image
@@ -62,7 +74,7 @@ jobs:
 
       - name: Build inference image
         run: |
-          docker build -t lumina-rec-inference:test -f services/inference/Dockerfile .
+          docker build -t lumina-rec-inference:test -f backend/services/inference/Dockerfile .
 
       - name: Smoke import image runtime
         run: |

@@ -2,7 +2,7 @@
   inference:
     build:
       context: .
-      dockerfile: services/inference/Dockerfile
+      dockerfile: backend/services/inference/Dockerfile
     ports:
       - "8001:8000"
     depends_on:
