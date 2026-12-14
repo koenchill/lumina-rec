@@ -1,0 +1,27 @@
+# Copy to terraform.tfvars (gitignored) and adjust. Nothing here is a secret.
+
+aws_region  = "us-east-1"
+environment = "prod"
+
+# --- Phase 1: bootstrap (infrastructure only, zero inference tasks) ---------
+inference_enabled = false
+
+# --- Phase 2: after training and approving a model ---------------------------
+# inference_enabled   = true
+# inference_image_tag = "<git-sha pushed to the ECR inference repository>"
+# model_run_id        = "<approved MLflow run id>"
+# model_sha256        = "<sha256 of recommender_model.pt>"
+
+# --- HTTPS (recommended) -----------------------------------------------------
+# domain_name     = "api.example.com"
+# route53_zone_id = "Z0123456789ABC"
+# or bring your own certificate:
+# acm_certificate_arn = "arn:aws:acm:us-east-1:111122223333:certificate/..."
+
+# --- Cost levers --------------------------------------------------------------
+# db_multi_az                = false  # roughly halves RDS cost, loses automatic failover
+# enable_interface_endpoints = false  # saves ~$58/month, AWS API traffic then uses the NAT
+# inference_min_count        = 1
+# enable_prometheus          = false
+
+alarm_email = ""
