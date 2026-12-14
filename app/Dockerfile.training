@@ -1,0 +1,35 @@
+# Training image: runs app/scripts/train.py as a one-off ECS task (or locally).
+#
+#   docker build -f app/Dockerfile.training -t lumina-rec-training .
+#   docker run --rm -e MLFLOW_TRACKING_URI=http://host.docker.internal:5000 lumina-rec-training
+#
+# train.py uses paths relative to the working directory (app/data, app/models,
+# app/reports), so the image keeps the repository's app/ layout under /workspace.
+# MovieLens is downloaded at start-up, which needs outbound internet (the NAT on AWS).
+FROM python:3.11-slim
+
+WORKDIR /workspace
+
+ENV PYTHONPATH=/workspace/app/src \
+    PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1
+
+COPY app/requirements-training.txt app/requirements-training.txt
+
+# CPU-only torch (same pin as the inference image), then the remaining pinned deps.
+RUN pip install --no-cache-dir --upgrade pip && \
+    pip install --no-cache-dir \
+        --index-url https://download.pytorch.org/whl/cpu \
+        torch==2.11.0 && \
+    pip install --no-cache-dir -r app/requirements-training.txt
+
+COPY app/src app/src
+COPY app/scripts app/scripts
+
+# Unprivileged user; only the directories train.py writes to are writable.
+RUN useradd --system --uid 10002 --create-home --shell /usr/sbin/nologin trainer && \
+    mkdir -p app/data/raw app/models app/reports && \
+    chown -R trainer:trainer app/data app/models app/reports
+USER trainer
+
+CMD ["python", "app/scripts/train.py"]

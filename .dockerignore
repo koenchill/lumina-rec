@@ -34,7 +34,6 @@ backend/tests/
 backend/configs/
 app/feature-store/
 app/tests/
-app/scripts/
 frontend/
 *.md
 !backend/services/**/README.md

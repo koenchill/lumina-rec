@@ -13,12 +13,13 @@ GitHub OIDC deploy role.
 
 | Covered | Not covered yet |
 |---|---|
-| VPC (2 AZ), NAT, endpoints, security groups | A **training Dockerfile**: the `training` ECR repo and task definition exist, but no image is built for it |
-| ALB, optional ACM cert + Route 53 record, WAF | CI job that builds and pushes the inference image to ECR (the OIDC role exists) |
-| ECS: MLflow, inference + auto scaling, training task def | Remote state bucket/lock table (example in `versions.tf`) |
+| VPC (2 AZ), NAT, endpoints, security groups | Remote state bucket/lock table (example in `versions.tf`) |
+| ALB, optional ACM cert + Route 53 record, WAF | Automatic deploys: the publish workflow is manual and you still bump the image tag in `terraform.tfvars` |
+| ECS: MLflow, inference + auto scaling, training task def | `terraform apply` from CI (the deploy role is deliberately image-push and roll-out only) |
 | RDS, S3 (SSE-KMS, versioned), ECR (scan on push) | Multi-process Prometheus metrics (uvicorn runs 2 workers; each scrape sees one worker) |
-| Secrets Manager, least-privilege IAM per task | `terraform apply` from CI (the deploy role is deliberately image-push and roll-out only) |
+| Secrets Manager, least-privilege IAM per task | |
 | CloudWatch alarms, Managed Prometheus (+ optional Grafana) | |
+| Training image (`app/Dockerfile.training`) and manual **Publish images** workflow | |
 
 ## Deploy in two phases
 
@@ -35,8 +36,19 @@ terraform plan
 terraform apply
 ```
 
-Then push images to the ECR repositories (`terraform output ecr_repository_urls`; tags are
-immutable, use e.g. the git SHA) and train a model with `terraform output run_training_command`.
+Then publish the images. One-time GitHub setup: add repository **variables** `AWS_ROLE_ARN`
+(`terraform output github_deploy_role_arn`) and `AWS_REGION` (and `ECR_NAMESPACE` if you changed the
+Terraform `name`). Run **Actions > Publish images** from `main` (the deploy role only trusts
+`refs/heads/main`). It builds `inference` and/or `training` with Docker layer caching and pushes to
+ECR tagged with the commit SHA (tags are immutable, and a re-run for the same commit is a no-op).
+The run summary prints the tag to use. Put the training tag in `training_image_tag`, apply, then:
+
+```powershell
+terraform output -raw run_training_command   # prints the `aws ecs run-task` command; run it to start a one-off Fargate training task
+```
+
+The task logs to CloudWatch (`/ecs/<name>/training`). When it finishes, take the new run ID and
+`model_sha256` from the logs / MLflow for phase 2.
 
 **Phase 2: serve the approved model**
 
