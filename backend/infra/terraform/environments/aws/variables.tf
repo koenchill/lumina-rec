@@ -176,7 +176,7 @@ variable "internal_domain" {
 }
 
 variable "training_image_tag" {
-  description = "Tag of the training image in the ECR 'training' repository. NOTE: this repo does not yet ship a training Dockerfile."
+  description = "Tag of the training image in the ECR 'training' repository (built from app/Dockerfile.training by the Publish images workflow; tags are the 12-character commit SHA)."
   type        = string
   default     = "latest"
 }

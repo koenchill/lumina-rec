@@ -1,0 +1,134 @@
+name: Publish images
+
+# Manual only: builds the inference and/or training image and pushes it to Amazon ECR
+# using GitHub OIDC (no long-lived AWS keys). Nothing here runs until the AWS stack
+# exists (backend/infra/terraform/environments/aws) and the repository variables below
+# are set, so it costs nothing and fails fast with a clear message until then.
+#
+# Repository variables (Settings > Secrets and variables > Actions > Variables):
+#   AWS_ROLE_ARN   terraform output github_deploy_role_arn
+#   AWS_REGION     e.g. us-east-1
+#   ECR_NAMESPACE  optional, defaults to lumina-rec (the Terraform `name` variable)
+#
+# The deploy role trusts only refs/heads/main, so run this workflow from main.
+
+on:
+  workflow_dispatch:
+    inputs:
+      image:
+        description: Which image to publish
+        type: choice
+        options:
+          - both
+          - inference
+          - training
+        default: both
+
+permissions:
+  contents: read
+  id-token: write
+
+concurrency:
+  group: publish-images
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    name: Publish ${{ matrix.image }}
+    runs-on: ubuntu-latest
+    if: github.ref == 'refs/heads/main'
+    strategy:
+      fail-fast: false
+      matrix:
+        image: ${{ fromJSON(inputs.image == 'both' && '["inference","training"]' || format('["{0}"]', inputs.image)) }}
+
+    steps:
+      - name: Check configuration
+        env:
+          AWS_ROLE_ARN: ${{ vars.AWS_ROLE_ARN }}
+          AWS_REGION: ${{ vars.AWS_REGION }}
+        run: |
+          missing=0
+          if [ -z "$AWS_ROLE_ARN" ]; then
+            echo "::error::Repository variable AWS_ROLE_ARN is not set (terraform output github_deploy_role_arn)."
+            missing=1
+          fi
+          if [ -z "$AWS_REGION" ]; then
+            echo "::error::Repository variable AWS_REGION is not set."
+            missing=1
+          fi
+          exit $missing
+
+      - name: Check out repository
+        uses: actions/checkout@v7
+
+      - name: Configure AWS credentials (OIDC)
+        uses: aws-actions/configure-aws-credentials@v6
+        with:
+          role-to-assume: ${{ vars.AWS_ROLE_ARN }}
+          aws-region: ${{ vars.AWS_REGION }}
+
+      - name: Log in to Amazon ECR
+        id: ecr
+        uses: aws-actions/amazon-ecr-login@v2
+
+      - name: Resolve image settings
+        id: cfg
+        env:
+          IMAGE: ${{ matrix.image }}
+          NAMESPACE: ${{ vars.ECR_NAMESPACE || 'lumina-rec' }}
+        run: |
+          case "$IMAGE" in
+            inference) dockerfile=backend/services/inference/Dockerfile ;;
+            training)  dockerfile=app/Dockerfile.training ;;
+          esac
+          echo "dockerfile=$dockerfile" >> "$GITHUB_OUTPUT"
+          echo "repository=$NAMESPACE/$IMAGE" >> "$GITHUB_OUTPUT"
+          # ECR tags are immutable, so every image gets a unique, traceable tag.
+          echo "tag=${GITHUB_SHA::12}" >> "$GITHUB_OUTPUT"
+
+      # Re-running for the same commit must not fail on an immutable tag.
+      - name: Check whether this tag already exists
+        id: exists
+        env:
+          REPOSITORY: ${{ steps.cfg.outputs.repository }}
+          TAG: ${{ steps.cfg.outputs.tag }}
+        run: |
+          found=$(aws ecr batch-get-image --repository-name "$REPOSITORY" \
+            --image-ids imageTag="$TAG" \
+            --query 'images[0].imageId.imageTag' --output text)
+          if [ "$found" = "$TAG" ]; then
+            echo "exists=true" >> "$GITHUB_OUTPUT"
+            echo "Image $REPOSITORY:$TAG already exists, skipping the push."
+          else
+            echo "exists=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Set up Docker Buildx
+        if: steps.exists.outputs.exists != 'true'
+        uses: docker/setup-buildx-action@v4
+
+      - name: Build and push
+        if: steps.exists.outputs.exists != 'true'
+        uses: docker/build-push-action@v7
+        with:
+          context: .
+          file: ${{ steps.cfg.outputs.dockerfile }}
+          push: true
+          tags: ${{ steps.ecr.outputs.registry }}/${{ steps.cfg.outputs.repository }}:${{ steps.cfg.outputs.tag }}
+          cache-from: type=gha,scope=${{ matrix.image }}
+          cache-to: type=gha,mode=max,scope=${{ matrix.image }}
+
+      - name: Summary
+        env:
+          IMAGE: ${{ matrix.image }}
+          TAG: ${{ steps.cfg.outputs.tag }}
+        run: |
+          {
+            echo "### $IMAGE image: \`$TAG\`"
+            if [ "$IMAGE" = "inference" ]; then
+              echo "Set \`inference_image_tag = \"$TAG\"\` in terraform.tfvars and apply."
+            else
+              echo "Set \`training_image_tag = \"$TAG\"\` in terraform.tfvars and apply, then run \`terraform output run_training_command\`."
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"

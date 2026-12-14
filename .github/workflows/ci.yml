@@ -85,7 +85,7 @@ jobs:
           pytest backend/tests/inference/test_api.py
 
   docker-build:
-    name: Build inference Docker image
+    name: Build Docker images
     runs-on: ubuntu-latest
     needs: inference-tests
 
@@ -103,13 +103,30 @@ jobs:
           file: backend/services/inference/Dockerfile
           tags: lumina-rec-inference:test
           load: true
-          cache-from: type=gha
-          cache-to: type=gha,mode=max
+          cache-from: type=gha,scope=inference
+          cache-to: type=gha,mode=max,scope=inference
 
       - name: Smoke import image runtime
         run: |
           docker run --rm lumina-rec-inference:test \
             python -c "import torch; import fastapi; import mlflow; import services.inference.app.config"
+
+      - name: Build training image
+        uses: docker/build-push-action@v7
+        with:
+          context: .
+          file: app/Dockerfile.training
+          tags: lumina-rec-training:test
+          load: true
+          cache-from: type=gha,scope=training
+          cache-to: type=gha,mode=max,scope=training
+
+      - name: Smoke import training image
+        # Imports train.py without running it (it has a __main__ guard), so a missing
+        # dependency or a broken path in the image fails here, not in a Fargate task.
+        run: |
+          docker run --rm lumina-rec-training:test \
+            python -c "import runpy; runpy.run_path('app/scripts/train.py', run_name='smoke')"
 
   compose-validate:
     name: Validate Docker Compose config
